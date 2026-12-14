@@ -21,19 +21,10 @@ The browser can't read the tables. It can only call:
 ## Setup (about 10 minutes)
  
 ### 1. Supabase
-1. Create a free account at supabase.com, then **New project** (any name, any region; save the DB password somewhere).
-2. Open **SQL Editor**, paste all of `schema.sql`, press **Run**. It should say "Success".
-3. Go to **Project Settings → API** (or **Connect**). Copy:
-   - the **Project URL** (`https://xxxx.supabase.co`)
-   - the **publishable** key (or the legacy **anon** key). Never use the `service_role` / secret key here.
- 
+The project is `secret-santa` (Frankfurt, free plan), and `schema.sql` has already been run on it. The file is here for reference, or in case the database ever needs rebuilding: paste it into Supabase → SQL Editor → Run.
+
 ### 2. Configure the page
-At the bottom of `index.html`:
-```js
-const SUPABASE_URL = "https://xxxx.supabase.co";
-const SUPABASE_KEY = "sb_publishable_...";
-```
-Claude says its safe for this key to be public, given that no one would be willing to infiltrate to your group or whatever.
+Make sure `index.html` points to the live project.
  
 ### 3. GitHub Pages
 1. New repository on GitHub, upload `index.html` (plus this README and `schema.sql` if you like).
