@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Secret Santa</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root {
+    --bg: #0f2a22; --bg2: #143529; --card: #fbf6ec; --ink: #1d1a16; --muted: #7a7062;
+    --red: #b3261e; --red-dark: #8c1c16; --gold: #d9a441; --line: #e7dfcf; --ok: #2f7d4f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: var(--ink); background: radial-gradient(1200px 600px at 50% -200px, var(--bg2), var(--bg));
+    display: flex; justify-content: center; padding: 32px 16px 64px;
+  }
+  main { width: 100%; max-width: 440px; }
+  header { text-align: center; color: var(--card); margin-bottom: 20px; }
+  header h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 34px; margin: 0; letter-spacing: .5px; }
+  header p { margin: 6px 0 0; color: #b9c7bf; font-size: 14px; }
+  .card { background: var(--card); border-radius: 16px; padding: 22px; box-shadow: 0 10px 30px rgba(0,0,0,.25); margin-bottom: 16px; }
+  h2 { font-family: Georgia, serif; font-weight: 400; font-size: 22px; margin: 0 0 12px; }
+  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 18px 0 8px; font-weight: 600; }
+  p { line-height: 1.5; }
+  .muted { color: var(--muted); font-size: 14px; }
+  label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+  input, textarea {
+    width: 100%; font: inherit; font-size: 16px; padding: 12px; border-radius: 10px;
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+  }
+  input:focus, textarea:focus { outline: 2px solid var(--gold); border-color: transparent; }
+  textarea { min-height: 170px; resize: vertical; line-height: 1.5; }
+  #joinCode { text-transform: uppercase; letter-spacing: .25em; font-weight: 600; text-align: center; }
+  button {
+    font: inherit; font-size: 16px; border: 0; border-radius: 10px; padding: 12px 16px; cursor: pointer;
+    background: var(--red); color: #fff; width: 100%; font-weight: 600;
+  }
+  button:hover { background: var(--red-dark); }
+  button:disabled { opacity: .5; cursor: default; }
+  button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); font-weight: 500; }
+  button.ghost:hover { background: #f3ecdf; }
+  button.link { background: none; color: var(--muted); width: auto; padding: 6px 0; font-weight: 400; text-decoration: underline; }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .stack > * + * { margin-top: 12px; }
+  .divider { text-align: center; color: var(--muted); font-size: 13px; margin: 18px 0; }
+  .code-big { font-family: ui-monospace, Menlo, monospace; font-size: 36px; letter-spacing: .3em; text-align: center; font-weight: 700; margin: 6px 0 4px; }
+  .linkbox { font-family: ui-monospace, Menlo, monospace; font-size: 13px; word-break: break-all; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  ul.people { list-style: none; margin: 0; padding: 0; }
+  ul.people li { display: flex; align-items: center; justify-content: space-between; padding: 10px 2px; border-bottom: 1px solid var(--line); }
+  ul.people li:last-child { border-bottom: 0; }
+  .tag { font-size: 13px; padding: 3px 10px; border-radius: 99px; }
+  .tag.done { background: #e3f1e8; color: var(--ok); }
+  .tag.wait { background: #f1ebdf; color: var(--muted); }
+  .progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 4px 0 2px; }
+  .progress > div { height: 100%; background: var(--ok); width: 0; transition: width .4s; }
+  .names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .names button { background: #fff; color: var(--ink); border: 1px solid var(--line); font-weight: 500; }
+  .names button:hover { background: #f3ecdf; }
+  .mine { border: 2px solid var(--gold); }
+  .reveal { text-align: center; padding: 34px 22px; }
+  .reveal .for { font-size: 15px; color: var(--muted); }
+  .reveal .name { font-family: Georgia, serif; font-size: 44px; margin: 14px 0; min-height: 56px; transition: color .2s; }
+  .reveal .name.spinning { color: #b5ab9b; }
+  .reveal .name.landed { color: var(--red); animation: pop .5s ease; }
+  @keyframes pop { 0% { transform: scale(.8); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+  .warn { background: #fff4d6; border: 1px solid #f0d58a; padding: 10px 12px; border-radius: 10px; font-size: 14px; }
+  .error { color: var(--red); font-size: 14px; min-height: 1em; margin-top: 8px; }
+  .hidden { display: none !important; }
+  footer { text-align: center; color: #7f978a; font-size: 12px; margin-top: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>🎁 Secret Santa</h1>
+    <p>Live draw. You only ever see your own match.</p>
+  </header>
+
+  <div id="configWarning" class="card hidden">
+    <h2>Almost there</h2>
+    <p class="muted">Open <code>index.html</code> and fill in <code>SUPABASE_URL</code> and <code>SUPABASE_KEY</code> (see README).</p>
+  </div>
+
+  <!-- HOME -->
+  <section id="screen-home" class="hidden">
+    <div class="card stack">
+      <h2>Join a group</h2>
+      <label for="joinCode">Group code</label>
+      <input id="joinCode" maxlength="6" autocomplete="off" placeholder="ABC123">
+      <button id="joinBtn">Join</button>
+      <div class="error" id="joinError"></div>
+      <div class="divider">or</div>
+      <button class="ghost" id="toCreateBtn">Create a new group</button>
+    </div>
+  </section>
+
+  <!-- CREATE -->
+  <section id="screen-create" class="hidden">
+    <div class="card stack">
+      <h2>New group</h2>
+      <label for="namesInput">Names, one per line</label>
+      <textarea id="namesInput" placeholder="Tan&#10;Bilal&#10;Ahmet&#10;Emre&#10;Elif&#10;Ali Kaya"></textarea>
+      <p class="muted" id="nameCount">0 people</p>
+      <button id="createBtn">Create group</button>
+      <div class="error" id="createError"></div>
+      <button class="link" data-go="home">← Back</button>
+    </div>
+  </section>
+
+  <!-- CREATED -->
+  <section id="screen-created" class="hidden">
+    <div class="card stack">
+      <h2>Group created</h2>
+      <p class="muted">Send this link and code to the group. You draw too: open the group like everyone else.</p>
+      <div class="code-big" id="createdCode"></div>
+      <div class="linkbox" id="createdLink"></div>
+      <div class="row">
+        <button class="ghost" id="copyBtn">Copy message</button>
+        <button id="openGroupBtn">Open group</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- GROUP -->
+  <section id="screen-group" class="hidden">
+    <div class="card reveal mine hidden" id="savedCard">
+      <div class="for">You (<span id="savedMe"></span>) are buying a gift for</div>
+      <div class="name landed" id="savedRecipient"></div>
+      <div class="muted">Saved on this device only.</div>
+    </div>
+
+    <div class="card">
+      <h2>Group <span id="groupCodeLabel" style="font-family: ui-monospace, Menlo, monospace; letter-spacing: .15em;"></span></h2>
+      <div class="progress"><div id="progressBar"></div></div>
+      <p class="muted" id="progressText" style="margin: 4px 0 0;"></p>
+      <h3>Who's in</h3>
+      <ul class="people" id="peopleList"></ul>
+    </div>
+
+    <div class="card" id="pickCard">
+      <h2>Your turn?</h2>
+      <p class="muted" style="margin-top: 0;">Tap your own name to draw.</p>
+      <div class="names" id="nameButtons"></div>
+      <div class="error" id="groupError"></div>
+    </div>
+
+    <div class="card hidden" id="allDoneCard">
+      <h2>Everyone has drawn 🎄</h2>
+      <p class="muted" style="margin: 0;">Happy gifting.</p>
+    </div>
+    <button class="link" data-go="home" style="color: #b9c7bf;">← Leave group</button>
+  </section>
+
+  <!-- CONFIRM -->
+  <section id="screen-confirm" class="hidden">
+    <div class="card stack">
+      <h2>Are you <span id="confirmName"></span>?</h2>
+      <p class="muted" style="margin: 0;">Your draw is final. Only draw for yourself.</p>
+      <div class="row">
+        <button class="ghost" id="cancelDrawBtn">No, go back</button>
+        <button id="confirmDrawBtn">Yes, draw</button>
+      </div>
+      <div class="error" id="confirmError"></div>
+    </div>
+  </section>
+
+  <!-- REVEAL -->
+  <section id="screen-reveal" class="hidden">
+    <div class="card reveal">
+      <div class="for"><span id="revealMe"></span>, you're buying a gift for</div>
+      <div class="name spinning" id="revealName">…</div>
+      <div class="warn hidden" id="revealWarn">📸 Take a screenshot now. Nobody can look this up later. It's only saved in this browser.</div>
+    </div>
+    <button id="revealDoneBtn" class="hidden">Done</button>
+  </section>
+
+  <footer>Made for friends. The draw runs on the server; the page never sees anyone else's match.</footer>
+</main>
+
+<script>
+// ─── CONFIG: fill these in (Supabase > Project Settings > API) ───
+const SUPABASE_URL = "https://lawofmxnacrsrkqapssg.supabase.co";
+const SUPABASE_KEY = "sb_publishable_-t6_rktks2vYlQvuo03X5A__mra-W2L";
+// ──────────────────────────────────────────────────────────────────
+
+const $ = (id) => document.getElementById(id);
+const screens = ["home", "create", "created", "group", "confirm", "reveal"];
+let db = null, currentCode = null, members = [], pickedName = null, pollTimer = null;
+
+const ERRORS = {
+  TOO_FEW: "Add at least 3 people.",
+  TOO_MANY: "That's too many people (max 50).",
+  NAME_TOO_LONG: "Keep each name under 40 characters.",
+  DUPLICATE_NAMES: "Two people have the same name. Make them different (e.g. Ali K. / Ali S.).",
+  GROUP_NOT_FOUND: "No group with that code.",
+  NAME_NOT_FOUND: "That name isn't in this group.",
+  ALREADY_DRAWN: "That name has already drawn.",
+};
+function niceError(err) {
+  const msg = (err && err.message) || String(err);
+  for (const k in ERRORS) if (msg.includes(k)) return ERRORS[k];
+  return "Something went wrong: " + msg;
+}
+
+function show(name) {
+  screens.forEach((s) => $("screen-" + s).classList.toggle("hidden", s !== name));
+  if (name !== "group") stopPolling();
+}
+
+// Local save (per device). Wrapped because storage can be unavailable.
+function saveResult(code, me, recipient) {
+  try { localStorage.setItem("santa:" + code, JSON.stringify({ me, recipient })); } catch (e) {}
+}
+function loadResult(code) {
+  try { return JSON.parse(localStorage.getItem("santa:" + code)); } catch (e) { return null; }
+}
+
+function setUrlCode(code) {
+  const url = new URL(location.href);
+  if (code) url.searchParams.set("g", code); else url.searchParams.delete("g");
+  history.replaceState(null, "", url);
+}
+function groupLink(code) {
+  const url = new URL(location.href);
+  url.search = ""; url.hash = "";
+  url.searchParams.set("g", code);
+  return url.toString();
+}
+
+// ─── CREATE ───
+function parseNames() {
+  return $("namesInput").value.split("\n").map((s) => s.trim()).filter(Boolean);
+}
+$("namesInput").addEventListener("input", () => {
+  const n = parseNames().length;
+  $("nameCount").textContent = n + (n === 1 ? " person" : " people");
+});
+$("toCreateBtn").onclick = () => { $("createError").textContent = ""; show("create"); $("namesInput").focus(); };
+$("createBtn").onclick = async () => {
+  $("createError").textContent = "";
+  $("createBtn").disabled = true;
+  const { data, error } = await db.rpc("create_group", { p_names: parseNames() });
+  $("createBtn").disabled = false;
+  if (error) { $("createError").textContent = niceError(error); return; }
+  currentCode = data;
+  $("createdCode").textContent = data;
+  $("createdLink").textContent = groupLink(data);
+  show("created");
+};
+$("copyBtn").onclick = async () => {
+  const text = `🎁 Secret Santa! Open ${groupLink(currentCode)} (code: ${currentCode}) and tap your name to draw.`;
+  try { await navigator.clipboard.writeText(text); $("copyBtn").textContent = "Copied ✓"; }
+  catch (e) { prompt("Copy this:", text); }
+  setTimeout(() => ($("copyBtn").textContent = "Copy message"), 2000);
+};
+$("openGroupBtn").onclick = () => openGroup(currentCode);
+
+// ─── JOIN / GROUP ───
+$("joinBtn").onclick = () => {
+  const code = $("joinCode").value.trim().toUpperCase();
+  if (code.length !== 6) { $("joinError").textContent = "Codes are 6 characters."; return; }
+  openGroup(code);
+};
+$("joinCode").addEventListener("keydown", (e) => { if (e.key === "Enter") $("joinBtn").click(); });
+
+async function fetchStatus(code) {
+  const { data, error } = await db.rpc("group_status", { p_code: code });
+  if (error) throw error;
+  return data || [];
+}
+
+async function openGroup(code) {
+  $("joinError").textContent = "";
+  try {
+    const data = await fetchStatus(code);
+    if (data.length === 0) { $("joinError").textContent = ERRORS.GROUP_NOT_FOUND; show("home"); return; }
+    currentCode = code;
+    members = data;
+    setUrlCode(code);
+    renderGroup();
+    show("group");
+    startPolling();
+  } catch (e) {
+    $("joinError").textContent = niceError(e);
+    show("home");
+  }
+}
+
+function renderGroup() {
+  $("groupCodeLabel").textContent = currentCode;
+  $("groupError").textContent = "";
+  const drawn = members.filter((m) => m.has_drawn).length;
+  const total = members.length;
+  $("progressBar").style.width = (total ? (100 * drawn) / total : 0) + "%";
+  $("progressText").textContent = `${drawn} of ${total} have drawn`;
+
+  const list = $("peopleList"); list.innerHTML = "";
+  members.forEach((m) => {
+    const li = document.createElement("li");
+    const name = document.createElement("span"); name.textContent = m.name;
+    const tag = document.createElement("span");
+    tag.className = "tag " + (m.has_drawn ? "done" : "wait");
+    tag.textContent = m.has_drawn ? "✓ drew" : "not yet";
+    li.append(name, tag); list.append(li);
+  });
+
+  const undrawn = members.filter((m) => !m.has_drawn);
+  const btns = $("nameButtons"); btns.innerHTML = "";
+  undrawn.forEach((m) => {
+    const b = document.createElement("button");
+    b.textContent = m.name;
+    b.onclick = () => { pickedName = m.name; $("confirmName").textContent = m.name; $("confirmError").textContent = ""; show("confirm"); };
+    btns.append(b);
+  });
+  $("pickCard").classList.toggle("hidden", undrawn.length === 0);
+  $("allDoneCard").classList.toggle("hidden", undrawn.length !== 0);
+
+  const saved = loadResult(currentCode);
+  $("savedCard").classList.toggle("hidden", !saved);
+  if (saved) { $("savedMe").textContent = saved.me; $("savedRecipient").textContent = saved.recipient; }
+}
+
+function startPolling() {
+  stopPolling();
+  pollTimer = setInterval(async () => {
+    try { members = await fetchStatus(currentCode); renderGroup(); } catch (e) {}
+  }, 5000);
+}
+function stopPolling() { if (pollTimer) clearInterval(pollTimer); pollTimer = null; }
+
+// ─── DRAW ───
+$("cancelDrawBtn").onclick = () => { show("group"); startPolling(); };
+$("confirmDrawBtn").onclick = async () => {
+  $("confirmDrawBtn").disabled = true;
+  const { data, error } = await db.rpc("draw", { p_code: currentCode, p_name: pickedName });
+  $("confirmDrawBtn").disabled = false;
+  if (error) { $("confirmError").textContent = niceError(error); return; }
+  saveResult(currentCode, pickedName, data);
+  reveal(pickedName, data);
+};
+
+function reveal(me, recipient) {
+  $("revealMe").textContent = me;
+  $("revealWarn").classList.add("hidden");
+  $("revealDoneBtn").classList.add("hidden");
+  const el = $("revealName");
+  el.className = "name spinning";
+  // Cosmetic shuffle: cycles through the other names, slowing down, then lands on the real one.
+  const others = members.map((m) => m.name).filter((n) => n !== me);
+  show("reveal");
+  let delay = 50, i = 0;
+  const step = () => {
+    el.textContent = others[Math.floor(Math.random() * others.length)];
+    delay *= 1.15; i++;
+    if (i < 22) setTimeout(step, delay);
+    else {
+      el.textContent = recipient;
+      el.className = "name landed";
+      $("revealWarn").classList.remove("hidden");
+      $("revealDoneBtn").classList.remove("hidden");
+    }
+  };
+  step();
+}
+$("revealDoneBtn").onclick = () => openGroup(currentCode);
+
+// ─── NAV ───
+document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { setUrlCode(null); show(b.dataset.go); }));
+
+// ─── BOOT ───
+(function boot() {
+  if (SUPABASE_URL.includes("YOUR-PROJECT") || SUPABASE_KEY.includes("YOUR-")) {
+    $("configWarning").classList.remove("hidden");
+    return;
+  }
+  db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const code = new URLSearchParams(location.search).get("g");
+  if (code) { $("joinCode").value = code.toUpperCase(); openGroup(code.toUpperCase()); }
+  else show("home");
+})();
+</script>
+</body>
+</html>
