@@ -3,26 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Secret Santa</title>
+<title>Secret Santa by taneroglu-phil</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎁</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Google+Sans+Code:wght@400;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root {
     --bg: #0f2a22; --bg2: #143529; --card: #fbf6ec; --ink: #1d1a16; --muted: #7a7062;
     --red: #b3261e; --red-dark: #8c1c16; --gold: #d9a441; --line: #e7dfcf; --ok: #2f7d4f;
+    --sans: "Google Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "Google Sans Code", ui-monospace, Menlo, monospace;
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; min-height: 100vh; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    margin: 0; min-height: 100vh; font-family: var(--sans);
     color: var(--ink); background: radial-gradient(1200px 600px at 50% -200px, var(--bg2), var(--bg));
     display: flex; justify-content: center; padding: 32px 16px 64px;
   }
   main { width: 100%; max-width: 440px; }
   header { text-align: center; color: var(--card); margin-bottom: 20px; }
-  header h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 34px; margin: 0; letter-spacing: .5px; }
-  header p { margin: 6px 0 0; color: #b9c7bf; font-size: 14px; }
+  header h1 { font-weight: 500; font-size: 34px; margin: 0; letter-spacing: .2px; }
+  header p { margin: 6px 0 0; color: #b9c7bf; font-size: 15px; }
   .card { background: var(--card); border-radius: 16px; padding: 22px; box-shadow: 0 10px 30px rgba(0,0,0,.25); margin-bottom: 16px; }
-  h2 { font-family: Georgia, serif; font-weight: 400; font-size: 22px; margin: 0 0 12px; }
-  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 18px 0 8px; font-weight: 600; }
+  h2 { font-weight: 500; font-size: 22px; margin: 0 0 12px; }
+  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 18px 0 8px; font-weight: 500; }
   p { line-height: 1.5; }
   .muted { color: var(--muted); font-size: 14px; }
   label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
@@ -32,22 +38,22 @@
   }
   input:focus, textarea:focus { outline: 2px solid var(--gold); border-color: transparent; }
   textarea { min-height: 170px; resize: vertical; line-height: 1.5; }
-  #joinCode { text-transform: uppercase; letter-spacing: .25em; font-weight: 600; text-align: center; }
+  #joinCode { text-transform: uppercase; letter-spacing: .25em; font-weight: 500; text-align: center; }
   button {
     font: inherit; font-size: 16px; border: 0; border-radius: 10px; padding: 12px 16px; cursor: pointer;
-    background: var(--red); color: #fff; width: 100%; font-weight: 600;
+    background: var(--red); color: #fff; width: 100%; font-weight: 500;
   }
   button:hover { background: var(--red-dark); }
   button:disabled { opacity: .5; cursor: default; }
-  button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); font-weight: 500; }
+  button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
   button.ghost:hover { background: #f3ecdf; }
   button.link { background: none; color: var(--muted); width: auto; padding: 6px 0; font-weight: 400; text-decoration: underline; }
   .row { display: flex; gap: 10px; }
   .row > * { flex: 1; }
   .stack > * + * { margin-top: 12px; }
   .divider { text-align: center; color: var(--muted); font-size: 13px; margin: 18px 0; }
-  .code-big { font-family: ui-monospace, Menlo, monospace; font-size: 36px; letter-spacing: .3em; text-align: center; font-weight: 700; margin: 6px 0 4px; }
-  .linkbox { font-family: ui-monospace, Menlo, monospace; font-size: 13px; word-break: break-all; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .code-big { font-family: var(--mono); font-size: 36px; letter-spacing: .3em; text-align: center; font-weight: 700; margin: 6px 0 4px; }
+  .linkbox { font-family: var(--mono); font-size: 13px; word-break: break-all; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
   ul.people { list-style: none; margin: 0; padding: 0; }
   ul.people li { display: flex; align-items: center; justify-content: space-between; padding: 10px 2px; border-bottom: 1px solid var(--line); }
   ul.people li:last-child { border-bottom: 0; }
@@ -57,34 +63,35 @@
   .progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 4px 0 2px; }
   .progress > div { height: 100%; background: var(--ok); width: 0; transition: width .4s; }
   .names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .names button { background: #fff; color: var(--ink); border: 1px solid var(--line); font-weight: 500; }
+  .names button { background: #fff; color: var(--ink); border: 1px solid var(--line); }
   .names button:hover { background: #f3ecdf; }
   .mine { border: 2px solid var(--gold); }
   .reveal { text-align: center; padding: 34px 22px; }
   .reveal .for { font-size: 15px; color: var(--muted); }
-  .reveal .name { font-family: Georgia, serif; font-size: 44px; margin: 14px 0; min-height: 56px; transition: color .2s; }
+  .reveal .name { font-weight: 500; font-size: 44px; margin: 14px 0; min-height: 56px; transition: color .2s; }
   .reveal .name.spinning { color: #b5ab9b; }
   .reveal .name.landed { color: var(--red); animation: pop .5s ease; }
   @keyframes pop { 0% { transform: scale(.8); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
   .warn { background: #fff4d6; border: 1px solid #f0d58a; padding: 10px 12px; border-radius: 10px; font-size: 14px; }
   .error { color: var(--red); font-size: 14px; min-height: 1em; margin-top: 8px; }
   .hidden { display: none !important; }
-  footer { text-align: center; color: #7f978a; font-size: 12px; margin-top: 18px; }
+  footer { text-align: center; color: #7f978a; font-size: 13px; margin-top: 18px; }
+  footer a { color: #b9c7bf; }
+  footer a:hover { color: var(--card); }
 </style>
 </head>
 <body>
 <main>
   <header>
     <h1>🎁 Secret Santa</h1>
-    <p>Live draw. You only ever see your own match.</p>
+    <p>A truly “secret” santa.</p>
   </header>
 
   <div id="configWarning" class="card hidden">
     <h2>Almost there</h2>
-    <p class="muted">Open <code>index.html</code> and fill in <code>SUPABASE_URL</code> and <code>SUPABASE_KEY</code> (see README).</p>
+    <p class="muted">Open <code>index.html</code> and fill in <code>SUPABASE_URL</code> and <code>SUPABASE_KEY</code>.</p>
   </div>
 
-  <!-- HOME -->
   <section id="screen-home" class="hidden">
     <div class="card stack">
       <h2>Join a group</h2>
@@ -97,12 +104,11 @@
     </div>
   </section>
 
-  <!-- CREATE -->
   <section id="screen-create" class="hidden">
     <div class="card stack">
       <h2>New group</h2>
       <label for="namesInput">Names, one per line</label>
-      <textarea id="namesInput" placeholder="Tan&#10;Bilal&#10;Ahmet&#10;Emre&#10;Elif&#10;Ali Kaya"></textarea>
+      <textarea id="namesInput" placeholder="Tan&#10;Selin&#10;Bilal&#10;Ahmet&#10;Emre&#10;Elif&#10;Ali Kaya"></textarea>
       <p class="muted" id="nameCount">0 people</p>
       <button id="createBtn">Create group</button>
       <div class="error" id="createError"></div>
@@ -110,11 +116,10 @@
     </div>
   </section>
 
-  <!-- CREATED -->
   <section id="screen-created" class="hidden">
     <div class="card stack">
       <h2>Group created</h2>
-      <p class="muted">Send this link and code to the group. You draw too: open the group like everyone else.</p>
+      <p class="muted">Send this link and code to your friend group. You draw too: open the group like everyone else.</p>
       <div class="code-big" id="createdCode"></div>
       <div class="linkbox" id="createdLink"></div>
       <div class="row">
@@ -124,16 +129,15 @@
     </div>
   </section>
 
-  <!-- GROUP -->
   <section id="screen-group" class="hidden">
     <div class="card reveal mine hidden" id="savedCard">
-      <div class="for">You (<span id="savedMe"></span>) are buying a gift for</div>
+      <div class="for"><span id="savedMe"></span> is buying a gift for</div>
       <div class="name landed" id="savedRecipient"></div>
       <div class="muted">Saved on this device only.</div>
     </div>
 
     <div class="card">
-      <h2>Group <span id="groupCodeLabel" style="font-family: ui-monospace, Menlo, monospace; letter-spacing: .15em;"></span></h2>
+      <h2>Group <span id="groupCodeLabel" style="font-family: var(--mono); letter-spacing: .15em;"></span></h2>
       <div class="progress"><div id="progressBar"></div></div>
       <p class="muted" id="progressText" style="margin: 4px 0 0;"></p>
       <h3>Who's in</h3>
@@ -154,7 +158,6 @@
     <button class="link" data-go="home" style="color: #b9c7bf;">← Leave group</button>
   </section>
 
-  <!-- CONFIRM -->
   <section id="screen-confirm" class="hidden">
     <div class="card stack">
       <h2>Are you <span id="confirmName"></span>?</h2>
@@ -167,24 +170,21 @@
     </div>
   </section>
 
-  <!-- REVEAL -->
   <section id="screen-reveal" class="hidden">
     <div class="card reveal">
-      <div class="for"><span id="revealMe"></span>, you're buying a gift for</div>
+      <div class="for"><span id="revealMe"></span> is buying a gift for</div>
       <div class="name spinning" id="revealName">…</div>
-      <div class="warn hidden" id="revealWarn">📸 Take a screenshot now. Nobody can look this up later. It's only saved in this browser.</div>
+      <div class="warn hidden" id="revealWarn">📸 Take a screenshot now. Since the draw result is not stored anywhere, the match will be gone once you close the browser.</div>
     </div>
     <button id="revealDoneBtn" class="hidden">Done</button>
   </section>
 
-  <footer>Made for friends. The draw runs on the server; the page never sees anyone else's match.</footer>
+  <footer>For inquiries, contact me: <a href="https://www.tan-eroglu.com" target="_blank" rel="noopener">tan-eroglu.com</a></footer>
 </main>
 
 <script>
-// ─── CONFIG: fill these in (Supabase > Project Settings > API) ───
 const SUPABASE_URL = "https://lawofmxnacrsrkqapssg.supabase.co";
 const SUPABASE_KEY = "sb_publishable_-t6_rktks2vYlQvuo03X5A__mra-W2L";
-// ──────────────────────────────────────────────────────────────────
 
 const $ = (id) => document.getElementById(id);
 const screens = ["home", "create", "created", "group", "confirm", "reveal"];
@@ -210,7 +210,6 @@ function show(name) {
   if (name !== "group") stopPolling();
 }
 
-// Local save (per device). Wrapped because storage can be unavailable.
 function saveResult(code, me, recipient) {
   try { localStorage.setItem("santa:" + code, JSON.stringify({ me, recipient })); } catch (e) {}
 }
@@ -230,7 +229,6 @@ function groupLink(code) {
   return url.toString();
 }
 
-// ─── CREATE ───
 function parseNames() {
   return $("namesInput").value.split("\n").map((s) => s.trim()).filter(Boolean);
 }
@@ -258,7 +256,6 @@ $("copyBtn").onclick = async () => {
 };
 $("openGroupBtn").onclick = () => openGroup(currentCode);
 
-// ─── JOIN / GROUP ───
 $("joinBtn").onclick = () => {
   const code = $("joinCode").value.trim().toUpperCase();
   if (code.length !== 6) { $("joinError").textContent = "Codes are 6 characters."; return; }
@@ -331,7 +328,6 @@ function startPolling() {
 }
 function stopPolling() { if (pollTimer) clearInterval(pollTimer); pollTimer = null; }
 
-// ─── DRAW ───
 $("cancelDrawBtn").onclick = () => { show("group"); startPolling(); };
 $("confirmDrawBtn").onclick = async () => {
   $("confirmDrawBtn").disabled = true;
@@ -348,7 +344,6 @@ function reveal(me, recipient) {
   $("revealDoneBtn").classList.add("hidden");
   const el = $("revealName");
   el.className = "name spinning";
-  // Cosmetic shuffle: cycles through the other names, slowing down, then lands on the real one.
   const others = members.map((m) => m.name).filter((n) => n !== me);
   show("reveal");
   let delay = 50, i = 0;
@@ -367,10 +362,8 @@ function reveal(me, recipient) {
 }
 $("revealDoneBtn").onclick = () => openGroup(currentCode);
 
-// ─── NAV ───
 document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => { setUrlCode(null); show(b.dataset.go); }));
 
-// ─── BOOT ───
 (function boot() {
   if (SUPABASE_URL.includes("YOUR-PROJECT") || SUPABASE_KEY.includes("YOUR-")) {
     $("configWarning").classList.remove("hidden");
